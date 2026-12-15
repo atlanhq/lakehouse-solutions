@@ -36,9 +36,16 @@ Snowflake supports native Iceberg REST Catalog federation, allowing you to query
 
 Databricks and BigQuery do not currently support querying federated Iceberg REST catalogs natively. These scripts provide a workaround by creating local table references (foreign Iceberg tables in Databricks Unity Catalog, external Iceberg tables in BigQuery) that point directly to the Atlan Lakehouse metadata files. The scripts handle both initial table creation and ongoing metadata refresh to keep tables in sync. Databricks supports both AWS S3 and Azure ADLS storage.
 
-### AI Agent Skill
+### AI Agent Skills
 
-An [Agent Skills](https://agentskills.io) skill that teaches AI coding agents (Claude Code, Cortex Code, Genie Code) how to connect to and query the lakehouse. Includes ~45 SQL templates covering metadata completeness, lineage analysis, glossary export, and usage analytics (active users, feature adoption, engagement, retention, health scoring). See [skills/atlan-lakehouse/](./skills/atlan-lakehouse/) for installation instructions.
+Two [Agent Skills](https://agentskills.io) for AI coding agents (Claude Code, Cortex Code, Genie Code). They do **different jobs** — pick by the question you're starting from:
+
+| Skill | Use it when | Starting point |
+|-------|-------------|----------------|
+| **[skills/atlan-lakehouse/](./skills/atlan-lakehouse/)** | *"I'm on the Lakehouse — teach me to query it."* Connect to the lakehouse and run metadata/usage queries. Includes ~45 SQL templates (metadata completeness, lineage, glossary export, usage analytics). | You want to **write new lakehouse queries**. |
+| **[skills/api-to-lakehouse/](./skills/api-to-lakehouse/)** | *"I have existing Atlan API / SDK calls — move the reads to the Lakehouse."* Classifies each API call as migratable-read vs stay-on-SDK, translates index-search / FluentSearch reads into equivalent GOLD SQL, and ships a runnable harness that proves the SQL returns the same results. | You have **existing pyatlan code** to migrate. |
+
+The two compose: `api-to-lakehouse` decides *what* to move and emits the SQL; `atlan-lakehouse` is the schema + template reference it builds on.
 
 ### MDLH Table Maintenance *(Snowflake only)*
 
@@ -102,9 +109,14 @@ lakehouse-solutions/
 │       ├── README.md                      # External Iceberg Tables setup guide
 │       └── bq_external_iceberg_tables_create_refresh.py  # Create/refresh script
 ├── skills/
-│   └── atlan-lakehouse/
-│       ├── README.md                      # Installation & usage guide
-│       └── SKILL.md                       # Agent skill definition
+│   ├── atlan-lakehouse/                    # Skill: query the lakehouse (schema + ~45 templates)
+│   │   ├── README.md                      # Installation & usage guide
+│   │   ├── SKILL.md                       # Agent skill definition
+│   │   └── references/                     # GOLD schema + SQL template library
+│   └── api-to-lakehouse/                   # Skill: migrate API/SDK reads -> lakehouse SQL
+│       ├── SKILL.md                       # The migration process (classify, translate, verify)
+│       ├── references/                     # Classification, translation catalog, verification
+│       └── tests/                          # DuckDB harness proving each translation (RESULTS.md)
 ├── duckdb/                                # Coming soon
 └── trino/                                 # Coming soon
 ```
