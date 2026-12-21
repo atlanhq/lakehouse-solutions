@@ -10,10 +10,10 @@ description: >
   lakehouse query", "what's the SQL for this FluentSearch", "migrate this bulk export to the
   lakehouse", or when triaging an integration's API-read volume for migration.
 license: Apache-2.0
-compatibility: pyatlan 2.x (source), SQL on DuckDB / Snowflake / Databricks (target)
+compatibility: pyatlan 2.x (source); target SQL on DuckDB / Snowflake / Databricks / BigQuery, or pyatlan >= 11.11.0 client.lakehouse
 metadata:
   author: atlan-platform-team
-  version: "0.1.0"
+  version: "0.2.0"
   category: data-integration
   keywords: pyatlan, index-search, fluent-search, api-migration, lakehouse, gold-namespace, sql-translation, bulk-read, read-migration
 ---
@@ -88,8 +88,17 @@ For each migratable read, emit the equivalent GOLD SQL using the translation cat
 [`references/index-search-to-sql.md`](references/index-search-to-sql.md). The catalog maps each
 index-search building block (type filter, qualifiedName prefix, active-only, connector,
 certificate, owner/term membership, range, aggregation, projection, pagination) to its SQL form.
-Then point the user at the per-engine setup (`../../snowflake/`, `../../databricks/`,
-`../../bigquery/`) for where to run it.
+Then decide where it runs, and render it for that target:
+
+- **The customer's warehouse:** hand over the SQL and point the user at the per-engine setup
+  (`../../snowflake/`, `../../databricks/`, `../../bigquery/`).
+- **Atlan's lakehouse compute, from pyatlan (11.11.0+):** wrap the same SQL in
+  `client.lakehouse.query()` / `query_arrow()` / `download_arrow()`, so a Python integration stays
+  in pyatlan and needs no warehouse. How to render it, choose the method and name the tables:
+  [`references/pyatlan-lakehouse.md`](references/pyatlan-lakehouse.md).
+
+When the user hasn't said, ask which they want. For a Python integration with no warehouse set up
+for the lakehouse, default to the pyatlan rendering.
 
 Every translation in the catalog is backed by a passing test (step 4). Do **not** invent column
 names — use the GOLD schema in `../atlan-lakehouse/references/gold-namespace-schema.md`.
@@ -117,21 +126,35 @@ any migration:
 
 1. **Freshness.** Lakehouse is ~15 min behind Atlan. A workflow that reads its own just-written
    change must stay on the SDK.
-2. **Compute moves to the customer.** Lakehouse queries run on the customer's warehouse
-   (Snowflake/Databricks/BigQuery) or their DuckDB microVM, not Atlan's API tier. That is the
-   point (it offloads the API), but it is their compute cost now.
+2. **Compute moves off the API tier.** Lakehouse queries run either on the customer's warehouse
+   (Snowflake/Databricks/BigQuery), which is their compute cost, or on Atlan's lakehouse compute
+   through `client.lakehouse`, which needs the **Lakehouse Query** persona and has its own rate
+   limits (30 queries per user per minute). Either way the bulk reads stop paging through the
+   application API.
 3. **GOLD is not everything.** Tags, custom metadata, readmes, and lineage are not in GOLD — they
    need GOLD + ENTITY_METADATA joins. The catalog flags which patterns need this.
 4. **Not a write path.** The lakehouse cannot create, update, tag, or assign terms. Those stay on
    the SDK, full stop.
 
-## Coming soon: Lakehouse via pyatlan / SDK
+## Running the SQL from pyatlan
 
-A pyatlan-native way to talk to the lakehouse is in review (PR pending). Once it lands, this skill
-gains a **third output**: instead of raw SQL, emit SDK-native lakehouse read code, so an
-integration can keep its pyatlan idioms while reading from the lakehouse. Design sketch and status
-in [`references/pyatlan-lakehouse.md`](references/pyatlan-lakehouse.md). Until it is approved, that
-path is documented as provisional and this skill emits SQL.
+pyatlan 11.11.0 and later run lakehouse SQL directly with `client.lakehouse`, on Atlan's compute.
+That is a second output for every MOVE call, next to raw SQL: the integration keeps its pyatlan
+idioms and only swaps how the read runs, from paging the API to one SQL query.
+
+```python
+from pyatlan.client.atlan import AtlanClient
+
+client = AtlanClient()
+result = client.lakehouse.query(
+    "SELECT connector_name, count(*) AS n FROM assets "
+    "WHERE asset_type = 'Table' AND status = 'ACTIVE' GROUP BY connector_name",
+    namespace="gold",
+)
+```
+
+The SDK runs the same SQL the catalog produces, so every translation's test still covers it. API,
+access, method choice, limits and examples: [`references/pyatlan-lakehouse.md`](references/pyatlan-lakehouse.md).
 
 ## Files
 
@@ -141,7 +164,7 @@ path is documented as provisional and this skill emits SQL.
 | `references/classification.md` | The one rule + full what-moves/what-stays table, with pyatlan call signatures. |
 | `references/index-search-to-sql.md` | The translation catalog: each index-search block → GOLD SQL, every row test-backed. |
 | `references/verification.md` | How to prove equivalence (offline harness + live diff), and how to add a case. |
-| `references/pyatlan-lakehouse.md` | The "coming soon" SDK-native lakehouse path + future index-search→pyatlan design. |
+| `references/pyatlan-lakehouse.md` | Running the translated SQL from pyatlan with `client.lakehouse` (11.11.0+): API, access, method choice, examples. |
 | `tests/fixtures.sql` | GOLD-shaped fixture dataset. |
 | `tests/cases/*.sql` | One translation per file: API call, DSL, translated SQL, expected set. |
 | `tests/run_tests.sh` | Runs every case on DuckDB; `--emit` regenerates RESULTS.md. |

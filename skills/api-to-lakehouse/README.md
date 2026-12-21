@@ -10,6 +10,9 @@ Given a set of API calls, it:
 2. **Translates** each migratable read into an equivalent **GOLD SQL** query;
 3. **Verifies** equivalence with a runnable DuckDB harness (the same engine the lakehouse uses).
 
+Each translated read can run on the customer's warehouse as SQL, or from pyatlan 11.11.0+ with
+`client.lakehouse` on Atlan's lakehouse compute.
+
 **Start at [`SKILL.md`](./SKILL.md)** for the full process. It is the operational companion to the
 *SDK → Lakehouse Read-Migration Mapping Guide* (Confluence, space *MetadataLakehouse*).
 
@@ -22,7 +25,7 @@ api-to-lakehouse/
 │   ├── classification.md         # The one rule + what-moves/what-stays (pyatlan signatures)
 │   ├── index-search-to-sql.md    # Translation catalog: each DSL block → GOLD SQL (test-backed)
 │   ├── verification.md           # Offline harness + live GUID-diff; how to add a case
-│   └── pyatlan-lakehouse.md      # COMING SOON: SDK-native lakehouse reads (Aryaman's PR)
+│   └── pyatlan-lakehouse.md      # Run the SQL from pyatlan: client.lakehouse (11.11.0+)
 └── tests/
     ├── fixtures.sql              # GOLD-shaped fixture dataset
     ├── cases/*.sql               # One translation each: API call, DSL, SQL, expected set
