@@ -81,8 +81,9 @@ WHERE status = 'ACTIVE'
 ORDER BY asset_name ASC;
 ```
 
-One statement, no pagination. (`gold.` is the namespace qualifier on Snowflake/Databricks; on a
-DuckDB microVM reference the registered table name per the engine setup.)
+One statement, no pagination. (`gold.` is the namespace qualifier on Snowflake/Databricks. From
+pyatlan's `client.lakehouse`, write `context_store.gold.assets`, or pass `namespace="gold"` and use
+`assets`; see [`pyatlan-lakehouse.md`](pyatlan-lakehouse.md).)
 
 ## Translation procedure (per call)
 

@@ -43,7 +43,7 @@ Two [Agent Skills](https://agentskills.io) for AI coding agents (Claude Code, Co
 | Skill | Use it when | Starting point |
 |-------|-------------|----------------|
 | **[skills/atlan-lakehouse/](./skills/atlan-lakehouse/)** | *"I'm on the Lakehouse — teach me to query it."* Connect to the lakehouse and run metadata/usage queries. Includes ~45 SQL templates (metadata completeness, lineage, glossary export, usage analytics). | You want to **write new lakehouse queries**. |
-| **[skills/api-to-lakehouse/](./skills/api-to-lakehouse/)** | *"I have existing Atlan API / SDK calls — move the reads to the Lakehouse."* Classifies each API call as migratable-read vs stay-on-SDK, translates index-search / FluentSearch reads into equivalent GOLD SQL, and ships a runnable harness that proves the SQL returns the same results. | You have **existing pyatlan code** to migrate. |
+| **[skills/api-to-lakehouse/](./skills/api-to-lakehouse/)** | *"I have existing Atlan API / SDK calls — move the reads to the Lakehouse."* Classifies each API call as migratable-read vs stay-on-SDK, translates index-search / FluentSearch reads into equivalent GOLD SQL (to run on your warehouse, or from pyatlan 11.11.0+ with `client.lakehouse` on Atlan's compute), and ships a runnable harness that proves the SQL returns the same results. | You have **existing pyatlan code** to migrate. |
 
 The two compose: `api-to-lakehouse` decides *what* to move and emits the SQL; `atlan-lakehouse` is the schema + template reference it builds on.
 
